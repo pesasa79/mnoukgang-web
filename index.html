@@ -579,7 +579,7 @@ const exPriceAt = (o, u) => { let p = o.base() * (u < o.free ? 1 : Math.pow(1 + 
 const exQuote = (o, n) => { const u0 = exDay().u[o.id] || 0, have = exHave(o); let c = 0, k = 0; while (k < n) { const p = exPriceAt(o, u0 + k); if (c + p > have) break; c += p; k++; } return { k, c, next: exPriceAt(o, u0 + k) }; };
 function exBuy(o, n) { const q = exQuote(o, n); if (!q.k) { SFX.bad(); toast = { t: 2, text: "Na to nemáš dost: " + o.fmt(q.next) }; return; }
   if (o.ess) save.ess[exEssCol()] -= q.c; else save[o.key] -= q.c; const D = exDay(); D.u[o.id] = (D.u[o.id] || 0) + q.k; save.crystals += q.k;
-  save.stats.exchCr = (save.stats.exchCr || 0) + q.k; store(); SFX.star(); toast = { t: 1.8, text: "+" + q.k + " " + pl(q.k, "krystal", "krystaly", "krystalů") }; for (let i = 0; i < 14; i++) burst(W / 2, 440, "#7fe3ff"); }
+  save.stats.exchCr = (save.stats.exchCr || 0) + q.k; store(); SFX.star(); toast = { t: 2.2, text: "Vyměněno: " + o.fmt(q.c) + " → +" + q.k + " " + pl(q.k, "krystal", "krystaly", "krystalů") }; for (let i = 0; i < 14; i++) burst(W / 2, 440, "#7fe3ff"); }
 const exLeft = () => { if (!save.exch || save.exch.d !== dayNum()) save.exch = { d: dayNum(), n: 0 }; return EX_MAX - save.exch.n; };
 // obsah truhly (3. 11. 2026: méně krystalů a střípků)
 const chestRoll = () => ({ i: 1 + (Math.random() < 0.5 ? 1 : 0), g: 150 + rnd(250), c: Math.random() < 0.3 ? 1 : 0, s: Math.random() < 0.12 ? 1 : 0, h: 2 + rnd(4), e: 2 + rnd(3), ec: rnd(5), m: Math.random() < 0.4 ? 3 : 0 });
@@ -2738,7 +2738,7 @@ function drawMenu() {
     drawMilk(b.x + 30, b.y + 24, 38); g.textAlign = "left"; g.fillStyle = M.v > 0 ? "#fff" : "#ff8a8a"; g.font = "800 25px Baloo, sans-serif"; g.fillText(M.v + "/" + mx, b.x + 58, b.y + 33);
     g.fillStyle = "rgba(255,255,255,.7)"; g.font = "600 17px 'Exo 2', sans-serif"; g.textAlign = "right"; g.fillText(nx ? "+1 za " + hms(nx) : "plné", b.x + b.w - 20, b.y + 31); }
   ensureExtra(); drawIconBar(); if (menuPanel) drawPanel();
-  g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.42)"; g.font = "500 15px 'Exo 2', sans-serif"; g.letterSpacing = "1px"; if (DY > 40) g.fillText("PETR ŠAFAŘÍK © 2026 · S CLAUDE (ANTHROPIC) · VERZE 1.9.1", W / 2, H + DY - 26); g.letterSpacing = "0px";
+  g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.42)"; g.font = "500 15px 'Exo 2', sans-serif"; g.letterSpacing = "1px"; if (DY > 40) g.fillText("PETR ŠAFAŘÍK © 2026 · S CLAUDE (ANTHROPIC) · VERZE 1.9.2", W / 2, H + DY - 26); g.letterSpacing = "0px";
 }
 const ICONS = [{ id: "quest", t: "Úkoly", im: "ui_quest", can: () => canQuest() }, { id: "login", t: "Odměna", im: "ui_login", can: () => canLogin() },
   { id: "chest", t: "Truhla", im: "ui_chest", can: () => canChest() }, { id: "event", t: "Noc bossů", im: "ui_event", can: () => canEvent() }, { id: "titan", t: "Titán", im: "ui_titan", can: () => canTitan() }, { id: "ach", t: "Úspěchy", im: "ui_trophy", can: () => canAch() > 0 }, { id: "minihry", t: "Minihry", im: "ui_minihry", can: () => !!(towerRun && towerRun.picks) }];
@@ -2807,7 +2807,7 @@ function drawPanel() {
       const b = M ? { x: P.x + P.w - 190, y: y + 24, w: 150, h: 56 } : { x: P.x + P.w - 200, y: y + 44, w: 160, h: 62 };
       if (q.got) line("✔ Hotovo", y + 84, "#3ddc84", "700 22px 'Exo 2', sans-serif", "center", b.x + 80);
       else if (done) pbtn({ ...b, t: "Vyzvednout" }, "gold", () => { q.got = true; giveRew(q.rew); });
-      else pbtn({ ...b, t: "Hrát" }, "glass", () => { menuPanel = null; if (q.st === "eventW" && canEvent()) menuPanel = "event"; else if (q.st === "titanHits") menuPanel = "titan"; else if (q.st === "chests") menuPanel = "chest"; else if (q.st === "ups" || q.st === "eqUps") scene = "heroes"; else { campPop = 0; scene = "camps"; scrollY = 0; scrollV = 0; } });
+      else pbtn({ ...b, t: "Hrát" }, "glass", () => { menuPanel = null; if (q.st === "eventW" && canEvent()) menuPanel = "event"; else if (q.st === "titanHits") menuPanel = "titan"; else if (q.st === "chests") menuPanel = "chest"; else if (q.st === "ups" || q.st === "eqUps") scene = "heroes"; else openCamps(); });
       y += RH + (M ? 8 : 12); });
     { const all = P2.q.every(q => q.got); g.fillStyle = all ? "#fff" : "rgba(255,255,255,.5)"; g.textAlign = "left"; fitText(({ d: "Všechny dnešní: ", w: "Všechny týdenní: ", m: "Všech 5 měsíčních: " })[questTab] + rewText(QBONUS[questTab]), P.x + 40, y + 30, P.w - 260, "700 " + (M ? 18 : 21) + "px 'Exo 2', sans-serif");
       if (P2.bonus) line("✔ Vyzvednuto", y + 30, "#3ddc84", "700 21px 'Exo 2', sans-serif", "right", P.x + P.w - 40);
@@ -2832,7 +2832,7 @@ function drawPanel() {
     if (ready || chestRew) { const gl = g.createRadialGradient(W / 2, y + 220, 20, W / 2, y + 220, 260); gl.addColorStop(0, "rgba(255,209,102,.45)"); gl.addColorStop(1, "rgba(255,209,102,0)"); g.fillStyle = gl; g.fillRect(P.x, y, P.w, 460); }
     drawItem(chestRew ? "ui_chest_open" : "ui_chest", W / 2 + shk, y + 220, 380);
     if (chestRew) { const ly = line("Získáváš: " + chestRew, y + 470, "#ffd166", "700 24px 'Exo 2', sans-serif", "center", W / 2);
-      pbtn({ x: 190, y: Math.max(y + 580, ly + 40), w: 340, h: 78, t: "Jít bojovat" }, "glass", () => { menuPanel = null; chestRew = null; campPop = 0; scene = "camps"; scrollY = 0; scrollV = 0; }); }
+      pbtn({ x: 190, y: Math.max(y + 580, ly + 40), w: 340, h: 78, t: "Jít bojovat" }, "glass", () => { menuPanel = null; chestRew = null; openCamps(); }); }
     else if (ready) { const kN = Math.floor(save.chest.n / CHEST_N), rest = save.chest.n - kN * CHEST_N;  // 22. 11. 2026: počítá dál, otevře všechny nasbírané, zbytek zůstane
       line("Poraženo " + save.chest.n + " nepřátel = " + kN + " " + pl(kN, "truhla", "truhly", "truhel") + (rest ? " · " + rest + " zůstane do další" : ""), y + 448, "rgba(255,255,255,.85)", "600 21px 'Exo 2', sans-serif", "center", W / 2);
       pbtn({ x: 160, y: y + 480, w: 400, h: 84, t: kN > 1 ? "Otevřít " + kN + " " + pl(kN, "truhlu", "truhly", "truhel") : "Otevřít truhlu" }, "gold", () => { if (chestOpen > 0) return; chestOpen = 1.2; SFX.chestOpen();
@@ -2841,7 +2841,7 @@ function drawPanel() {
         save.chest.n -= n * CHEST_N; save.stats.chests += n; giveRew(r); chestRew = (n > 1 ? n + " truhel: " : "") + rewText(r); store(); }, 700); }); }
     else { line("Každý poražený nepřítel přidá do truhly kořist.", y + 460, "rgba(255,255,255,.8)", "500 22px 'Exo 2', sans-serif", "center", W / 2); bar(160, y + 490, 400, save.chest.n / CHEST_N);
       line(save.chest.n + " / " + CHEST_N + " nepřátel", y + 540, "#fff", "700 22px 'Exo 2', sans-serif", "center", W / 2);
-      pbtn({ x: 190, y: y + 580, w: 340, h: 78, t: "Jít bojovat" }, "glass", () => { menuPanel = null; campPop = 0; scene = "camps"; scrollY = 0; scrollV = 0; }); }
+      pbtn({ x: 190, y: y + 580, w: 340, h: 78, t: "Jít bojovat" }, "glass", () => { menuPanel = null; openCamps(); }); }
   }
   if (menuPanel === "event") {
     const E = eventWaves(); y = line("Jednou denně: tři vlny bossů, síla podle tvého týmu.", y, "rgba(255,255,255,.75)", "500 21px 'Exo 2', sans-serif", "center", W / 2) + 30;
@@ -2856,18 +2856,23 @@ function drawPanel() {
     else line("Dnes už jsi Noc bossů hrál. Další zítra!", y + 100, "#3ddc84", "600 21px 'Exo 2', sans-serif", "center", W / 2);
   }
   if (menuPanel === "exch") {
-    y = line("Přebytky vyměníš za krystaly na hvězdy a talenty hrdinů. Pár výměn denně je za základní cenu, pak cena stoupá; o půlnoci se vrátí. Jedna nabídka má kurz dne za polovic.", y, "rgba(255,255,255,.75)", "500 19px 'Exo 2', sans-serif", "center", W / 2) + 54;
+    y = line("Vyměň, co ti přebývá, za krystaly na hvězdy a talenty. Ťukni na tlačítko – dostaneš 1 nebo 10 krystalů a pod tlačítkem vidíš, kolik za ně zaplatíš. Několik výměn denně je za základní cenu, další jsou dražší; o půlnoci se ceny vrátí.", y, "rgba(255,255,255,.75)", "500 19px 'Exo 2', sans-serif", "center", W / 2) + 54;
     drawItem("ico_crystal", W / 2 - 110, y - 10, 56); g.textAlign = "left"; g.fillStyle = "#7fe3ff"; g.font = "800 32px Baloo, sans-serif"; g.fillText(save.crystals.toLocaleString("cs-CZ") + " " + pl(save.crystals, "krystal", "krystaly", "krystalů"), W / 2 - 74, y + 2);
     y += 32; const kd = exKurz(), D = exDay();
     EX_OFFERS.forEach((o, j) => { const ry = y + j * 112, hot = kd === o.id, u = D.u[o.id] || 0, q1 = exQuote(o, 1), q10 = exQuote(o, 10), have = exHave(o);
       g.fillStyle = hot ? "rgba(255,209,102,.13)" : "rgba(255,255,255,.05)"; rr(P.x + 20, ry, P.w - 40, 102, 18); g.fill();
       if (hot) { g.strokeStyle = "#ffd166"; g.lineWidth = 2; rr(P.x + 20, ry, P.w - 40, 102, 18); g.stroke(); }
       if (o.id === "r") drawRohlik(P.x + 70, ry + 51, 70); else if (o.id === "g") drawGranule(P.x + 70, ry + 51, 70); else drawItem(o.im(), P.x + 70, ry + 51, 70);
-      g.textAlign = "left"; g.fillStyle = hot ? "#ffd166" : "#fff"; g.font = "800 24px 'Exo 2', sans-serif"; g.fillText(o.n + (hot ? " · kurz dne −50 %" : ""), P.x + 116, ry + 34);
-      g.fillStyle = "rgba(255,255,255,.72)"; fitText("Máš " + o.fmt(have), P.x + 116, ry + 62, 270, "500 17px 'Exo 2', sans-serif");
-      fitText("1 krystal za " + o.fmt(exPriceAt(o, u)) + (u < o.free ? " · základ ještě " + (o.free - u) + "×" : " · zdražuje"), P.x + 116, ry + 88, 270, "500 17px 'Exo 2', sans-serif");
-      const b1 = { x: P.x + P.w - 250, y: ry + 20, w: 104, h: 68, t: "+1" }, b10 = { x: P.x + P.w - 136, y: ry + 20, w: 112, h: 68, t: "+" + Math.max(1, q10.k) };
-      g.globalAlpha = q1.k ? 1 : 0.4; pbtn(b1, "glass", () => exBuy(o, 1)); g.globalAlpha = q10.k > 1 ? 1 : 0.4; pbtn(b10, "gold", () => exBuy(o, 10)); g.globalAlpha = 1; });
+      g.textAlign = "left"; g.fillStyle = hot ? "#ffd166" : "#fff"; g.font = "800 24px 'Exo 2', sans-serif"; g.fillText(o.n, P.x + 116, ry + 32);
+      if (hot) { const tw = g.measureText(o.n).width; g.fillStyle = "#ffd166"; rr(P.x + 124 + tw, ry + 12, 116, 26, 13); g.fill(); g.fillStyle = "#2a1a05"; g.font = "800 15px 'Exo 2', sans-serif"; g.fillText("DNES ZA PŮL", P.x + 134 + tw, ry + 31); }
+      g.fillStyle = "rgba(255,255,255,.72)"; fitText("Máš " + o.fmt(have), P.x + 116, ry + 60, 236, "500 17px 'Exo 2', sans-serif");
+      g.fillStyle = u < o.free ? "#8fe39b" : "#ffb37a"; fitText(u < o.free ? "Základní cena ještě " + (o.free - u) + "× dnes" : "Dnes už dražší, o půlnoci zlevní", P.x + 116, ry + 86, 236, "600 16px 'Exo 2', sans-serif");
+      // tlačítka: kolik krystalů dostaneš, pod nimi kolik zaplatíš (4. 12. 2026, Petr: +1/+10 nebylo jasné)
+      const n10 = q10.k > 1 ? q10.k : 10, b1 = { x: P.x + P.w - 262, y: ry + 8, w: 112, h: 58, t: "1 krystal" }, b10 = { x: P.x + P.w - 142, y: ry + 8, w: 118, h: 58, t: n10 + " " + pl(n10, "krystal", "krystaly", "krystalů") };
+      g.globalAlpha = q1.k ? 1 : 0.4; pbtn(b1, "glass", () => exBuy(o, 1)); g.globalAlpha = q10.k > 1 ? 1 : 0.4; pbtn(b10, "gold", () => exBuy(o, 10)); g.globalAlpha = 1;
+      const c1 = q1.k ? q1.c : exPriceAt(o, u), c10 = q10.k > 1 ? q10.c : (() => { let c = 0; for (let i = 0; i < 10; i++) c += exPriceAt(o, u + i); return c; })();
+      g.textAlign = "center"; g.fillStyle = q1.k ? "rgba(255,255,255,.85)" : "#ff8a8a"; fitText("za " + o.fmt(c1), b1.x + b1.w / 2, ry + 90, 112, "600 15px 'Exo 2', sans-serif");
+      g.fillStyle = q10.k > 1 ? "rgba(255,255,255,.85)" : "#ff8a8a"; fitText("za " + o.fmt(c10), b10.x + b10.w / 2, ry + 90, 116, "600 15px 'Exo 2', sans-serif"); g.textAlign = "left"; });
   }
   if (menuPanel === "titan") {
     const T1 = ensureTitan(), f = FOES[T1.k], ei = img["e_" + T1.k], mx = titanMax();
@@ -3265,7 +3270,7 @@ const HELP = [
     draw(y) { ["eq_collar", "eq_bell", "eq_claws"].forEach((k, j) => drawItem(k, 160 + j * 200, y + 240, 180));
       const sc = 1 + 0.06 * Math.sin(perf * 5); g.save(); g.translate(W / 2, y + 70); g.scale(sc, sc); g.textAlign = "center"; g.font = "800 46px Baloo, sans-serif"; g.lineJoin = "round"; g.strokeStyle = "#2a0f45"; g.lineWidth = 10;
       g.strokeText("KRITICKÝ ZÁSAH!", 0, 0); g.fillStyle = "#ffe066"; g.fillText("KRITICKÝ ZÁSAH!", 0, 0); g.restore(); } },
-  { t: "Kočičí směnárna", d: "Tlačítko Směnárna v hlavním menu (vedle Bestiáře). Rohlíky, granule, střípky ⚙, esence a svitky, které ti přebývají, vyměníš za krystaly na hvězdy a talenty hrdinů. Každá nabídka má denně několik výměn za základní cenu (jídlo 25×, střípky a esence 20×, svitky 10×), pak je každá další o kousek dražší. O půlnoci se ceny vrátí. Jedna nabídka denně má kurz dne za polovic. Tlačítko +10 koupí najednou až 10 krystalů. Esence bere tu barvu, které máš nejvíc.",
+  { t: "Kočičí směnárna", d: "Tlačítko Směnárna v hlavním menu (vedle Bestiáře). Rohlíky, granule, střípky ⚙, esence a svitky, které ti přebývají, vyměníš za krystaly na hvězdy a talenty hrdinů. Každá nabídka má denně několik výměn za základní cenu (jídlo 25×, střípky a esence 20×, svitky 10×), pak je každá další o kousek dražší. O půlnoci se ceny vrátí. Jedna nabídka je každý den za polovic (štítek DNES ZA PŮL). Tlačítko „1 krystal“ vymění na jeden krystal, druhé tlačítko až na 10 krystalů najednou; pod každým tlačítkem je přesně, kolik za to zaplatíš (u deseti se počítá i zdražení). Esence bere tu barvu, které máš nejvíc.",
     draw(y) { drawRohlik(W / 2 - 230, y + 160, 96); drawItem("ui_shard", W / 2 - 110, y + 160, 96); g.textAlign = "center"; g.fillStyle = "#ffd166"; g.font = "800 70px 'Exo 2', sans-serif"; g.fillText("→", W / 2 + 20, y + 185); drawItem("ico_crystal", W / 2 + 170, y + 160, 120);
       g.fillStyle = "rgba(255,255,255,.75)"; g.font = "600 20px 'Exo 2', sans-serif"; g.fillText("základní cena denně · pak zdražuje · kurz dne −50 %", W / 2, y + 330); } },
   { t: "Titán dne", d: "Každý den nový obří boss a 3 útoky po 2:30 minuty (čas stojí při pauze), energie se mezi útoky přenáší. Zabiješ-li ho do 3 útoků, dostaneš velkou odměnu (za 1. útok ×1,5, za 2. ×1,25), jinak menší podle ubrané energie. Zasahují ho kameny ze všech sloupců kromě krajních. Zlatý terč stojí 3 tahy nad jedním sloupcem (číslo v terči) a dává +50 %. Titán útočí každé kolo, s plnou manou schopností – trefíš-li terč v jednom tahu aspoň 3 kostkami, to kolo neútočí.",
@@ -3701,7 +3706,12 @@ function drawLevelPop() {
   g.restore(); g.globalAlpha = 1;
 }
 let mapAct = 1, campPop = 0;
-const campCard = i => ({ x: 34, y: 148 + (i + 1) * 246 - (scene === "camps" ? scrollY : 0), w: 652, h: 228 });  // slot 0 = Sezónní kampaně  // seznam kampaní se posouvá (přibývají)
+const campCard = i => ({ x: 34, y: 148 + (i + 1) * 246 - (scene === "camps" ? scrollY : 0), w: 652, h: 228 });
+// rozehraná kampaň: nejdřív lehké 1→5, pak těžké 1→5; seznam se na ni posune (4. 12. 2026, Petr: u poslední musel scrollovat)
+const curCamp = () => { for (let c = 1; c <= ACTS.length; c++) if (campOpen(c) && progOf(c, "e") < PER_ACT) return c;
+  for (let c = 1; c <= ACTS.length; c++) if (hardOpen(c) && progOf(c, "h") < PER_ACT) return c; return ACTS.length; };
+const campScrollTo = c => { const mx = Math.max(0, 148 + (ACTS.length + 1) * 246 - 1112); scrollY = Math.max(0, Math.min(mx, (c - 1) * 246)); scrollV = 0; scrollTarget = null; };
+const openCamps = c => { campPop = 0; scene = "camps"; campScrollTo(c || curCamp()); };  // slot 0 = Sezónní kampaně  // seznam kampaní se posouvá (přibývají)
 const POP_E = { x: 120, y: 640, w: 480, h: 100, t: "Lehká" }, POP_H = { x: 120, y: 770, w: 480, h: 100, t: "Těžká" }, POP_X = { x: 590, y: 300, w: 64, h: 64 };
 function coverImg(im, x, y, w, h) { if (!ok(im)) return; const s2 = Math.max(w / im.naturalWidth, h / im.naturalHeight), iw = im.naturalWidth * s2, ih = im.naturalHeight * s2; g.save(); rr(x, y, w, h, 28); g.clip(); g.drawImage(im, x + (w - iw) / 2, y + (h - ih) * 0.45, iw, ih); g.restore(); }
 // ---------- obrazovka Sezónní kampaně ----------
@@ -3875,7 +3885,7 @@ window.goBack = function () {
   if (scene === "play") { if (paused) { paused = false; quitAsk = false; } else { paused = true; quitAsk = true; } return "ok"; }
   if (scene === "win" || scene === "lose") { playMusic("menu"); openMap(actOf(stage)); return "ok"; }
   if (scene === "help") { scene = helpFrom; return "ok"; }
-  if (scene === "map") { scene = "camps"; scrollY = 0; scrollV = 0; return "ok"; }
+  if (scene === "map") { openCamps(mapAct); return "ok"; }
   if (scene === "seasons") { if (seasonPop) seasonPop = null; else { scene = "camps"; scrollY = 0; } return "ok"; }
   scene = "menu"; scrollY = 0; scrollV = 0; return "ok";
 };
@@ -4076,7 +4086,7 @@ function down(ev) { idleT = 0; hint = null;
   if (MG_SCENES.has(scene)) { if (scene === "hled" && hledStart(ev, p)) return; mgDown(p); return; }
   if (scene === "map") {
     if (levelPop) { if (!LPI.first && (save.stars[starKey(levelPop)] || 0) >= 3 && inside(p, LP_FAST)) { if (playMilk(fastWin)) { levelPop = 0; milkPaid = false; } return; } if (inside(p, LP_TEAM)) { teamPick = true; SFX.click(); return; } if (inside(p, LP_BAG)) { bagPick = true; bagInfo = null; SFX.click(); return; } if (inside(p, LP_GO)) { const st = levelPop; SFX.click(); if (playMilk(() => startGame(st))) levelPop = 0; } else if (inside(p, LP_BACK) || !inside(p, LP_BOX)) { levelPop = 0; SFX.click(); } return; }
-    if (inside(p, MAP_CAMPS)) { scene = "camps"; scrollY = 0; scrollV = 0; SFX.click(); return; }
+    if (inside(p, MAP_CAMPS)) { openCamps(mapAct); SFX.click(); return; }
     const fly = Math.abs(scrollV) > 60; scrollV = 0; scrollTarget = scrollY; scrollDrag = { x: p.x, y: p.y, s: scrollY, pts: [[performance.now(), p.y]], moved: 0, fly }; return;
   }
   if (scene === "help") {
@@ -4090,7 +4100,7 @@ function down(ev) { idleT = 0; hint = null;
   if (scene === "menu" && exitAsk) { if (inside(p, EX_YES)) { if (window.Android) Android.exit(); else window.close(); } exitAsk = false; SFX.click(); return; }
   if (scene === "menu") {
     const q = { x: p.x, y: p.y - menuOff() }, go = sc => { SFX.click(); scene = sc; scrollY = 0; scrollV = 0; foeCard = null; bestCat = null; };
-    if (inside(q, BTN.play)) { campPop = 0; go("camps"); } else if (inside(q, BTN.heroes)) go("heroes"); else if (inside(q, BTN.bag)) { SFX.click(); bagPick = true; bagInfo = null; } else if (inside(q, BTN.best)) go("best"); else if (inside(q, BTN.exch)) { SFX.panel(); menuPanel = "exch"; chestRew = null; } else if (inside(q, BTN.credits)) go("credits"); else if (inside(q, BTN.help)) { helpFrom = "menu"; helpPg = 0; go("help"); }
+    if (inside(q, BTN.play)) { SFX.click(); foeCard = null; bestCat = null; openCamps(); } else if (inside(q, BTN.heroes)) go("heroes"); else if (inside(q, BTN.bag)) { SFX.click(); bagPick = true; bagInfo = null; } else if (inside(q, BTN.best)) go("best"); else if (inside(q, BTN.exch)) { SFX.panel(); menuPanel = "exch"; chestRew = null; } else if (inside(q, BTN.credits)) go("credits"); else if (inside(q, BTN.help)) { helpFrom = "menu"; helpPg = 0; go("help"); }
     else if (Math.hypot(p.x - GEAR.x, p.y - gearY()) < 50) go("settings");
     else if (Math.hypot(p.x - (W - GEAR.x), p.y - gearY()) < 50) { SFX.click(); exitAsk = true; }
     return;
