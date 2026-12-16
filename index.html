@@ -1455,16 +1455,19 @@ const tbL = id => towerMode && towerRun ? (towerRun.b[id] || 0) : 0;           /
 const tv = id => { const L = tbL(id); return L ? tbDef(id).v[L - 1] : 0; };     // hodnota bonusu na aktuální úrovni
 const tb = id => tbL(id);                                                         // kompatibilita (háčky mimo blok)
 function ensureTower() { const T = save.tower = save.tower || { best: 0, wk: -1, wkBest: 0, runs: 0, floors: 0, ms: 0 }; if (T.wk !== weekNo()) { T.wk = weekNo(); T.wkBest = 0; } return T; }
+// Obtížnost věže (TWR): g = růst síly za patro, nf = po kolika patrech +1 nepřítel ve vlně, w2 = od kterého patra 2 vlny, b2/b3 = od kterého patra 2/3 bossové
+// 16. 12. 2026 (Petr: tým na maximu s předměty nedošel výš než 26. patro): růst 6,5 % → 3,5 % za patro, nepřátel přibývá pomaleji; dřívější tvrdost 26. patra je teď až kolem 46.
+const TWR = Object.assign({ g: 1.035, nf: 8, w2: 10, b2: 20, b3: 40 }, window.__TWR || {});
 function towerWaves(fl) {
   const d0 = diff; diff = "e"; let st = 1; const want = hpScale(); for (let x = 1; x <= STAGES; x++) if (stageF(x) <= want) st = x;
-  const F = stageF(st) * Math.pow(1.065, fl - 1), A = F <= 1 ? F : 1 + (F - 1) * balA(st); diff = d0;
+  const F = stageF(st) * Math.pow(TWR.g, fl - 1), A = F <= 1 ? F : 1 + (F - 1) * balA(st); diff = d0;
   let seed = (fl * 7919 + weekNo() * 131 + towerRun.seed) % 2147483647 || 7; const R = k => { seed = (seed * 16807) % 2147483647; return seed % k; };
   const okF = k => !FOES[k].season && !FOES[k].titan && (FOES[k].act || 1) <= ACTS.length;
   const pool = Object.keys(FOES).filter(k => okF(k) && !FOES[k].boss), bpool = Object.keys(FOES).filter(k => okF(k) && FOES[k].boss);
   const mk = (k, m) => { const f = FOES[k], nh = NORM(f, "hp"), na = NORM(f, "atk"); return { ...f, k, hp: Math.round(f.hp * nh * F * m), atk: Math.round(f.atk * na * A * (f.boss ? 0.85 : 0.75)) }; };
-  const waves = [], nw = fl >= 6 ? 2 : 1;
-  for (let w = 0; w < nw; w++) { const wv = [], nf = Math.min(5, 3 + Math.floor(fl / 3)); for (let i = 0; i < nf; i++) wv.push(mk(pool[R(pool.length)], 0.52 + 0.06 * w)); waves.push(wv); }
-  if (fl % 5 === 0) { const nb = fl >= 30 ? 3 : fl >= 15 ? 2 : 1, bw = []; for (let i = 0; i < nb; i++) bw.push(mk(bpool[R(bpool.length)], (nb === 1 ? 0.45 : nb === 2 ? 0.36 : 0.3)));
+  const waves = [], nw = fl >= TWR.w2 ? 2 : 1;
+  for (let w = 0; w < nw; w++) { const wv = [], nf = Math.min(5, 3 + Math.floor(fl / TWR.nf)); for (let i = 0; i < nf; i++) wv.push(mk(pool[R(pool.length)], 0.52 + 0.06 * w)); waves.push(wv); }
+  if (fl % 5 === 0) { const nb = fl >= TWR.b3 ? 3 : fl >= TWR.b2 ? 2 : 1, bw = []; for (let i = 0; i < nb; i++) bw.push(mk(bpool[R(bpool.length)], (nb === 1 ? 0.45 : nb === 2 ? 0.36 : 0.3)));
     waves.push(bw); }
   return waves;
 }
@@ -1507,6 +1510,7 @@ function towerHeroHit(e, i, h, dmg) {  // vrací null = uhnul, jinak upravené p
 function towerNine(h) { if (towerMode && tbL("nine") && !towerRun.nine && h.cur <= 0) { towerRun.nine = true; h.cur = Math.round(h.hp * 0.3); floats.push({ x: heroX(heroes.indexOf(h)), y: HERO_Y - 110, text: "😇 Devět životů!", col: "#ffd166", t: 1.4 }); } }
 function towerTurn() { if (tv("regen")) heroes.forEach(h => { if (h.cur > 0) h.cur = Math.min(h.hp, h.cur + Math.round(h.hp * tv("regen") / 100)); }); }
 function towerFloorWon() {
+  if (!towerMode || !towerRun) return;  // pojistka proti dvojímu volání (towerMode se níže vypne)
   const fl = towerRun.floor, L = towerRun.loot, T = ensureTower();
   L.f += Math.round(lootG * 0.6 * (1 + tv("gold") / 100)); L.s += 1 + tv("magnet"); for (let c = 0; c < 5; c++) L.e[c] += lootE[c];
   if (fl % 5 === 0) L.c += 1; if (fl % 10 === 0) L.sc += 1;
@@ -1532,7 +1536,8 @@ function towerPick(b) {
   else towerRun.b[b.id] = (towerRun.b[b.id] || 0) + 1;
   towerRun.picks = null; towerRun.start = false; store(); towerFloor();
 }
-function towerEnd(quit) {  // konec běhu: vyplatí se vše nasbírané
+function towerEnd(quit) {  // konec běhu: vyplatí se vše nasbírané (jen jednou – dřív se po prohře vyplácelo dvakrát)
+  if (!towerRun || towerRun.res) return;
   const L = towerRun.loot, T = ensureTower(), fl = towerRun.floor - 1;
   addFood(L.f); save.crystals += L.c; save.scrolls += L.sc; save.shards += L.s; save.stats.shardsGot += L.s; for (let c = 0; c < 5; c++) save.ess[c] += L.e[c];
   const ms = [10, 20, 30, 40, 50, 75, 100].filter(m => fl >= m && m > (T.ms || 0)); let msTxt = "";
@@ -2738,7 +2743,7 @@ function drawMenu() {
     drawMilk(b.x + 30, b.y + 24, 38); g.textAlign = "left"; g.fillStyle = M.v > 0 ? "#fff" : "#ff8a8a"; g.font = "800 25px Baloo, sans-serif"; g.fillText(M.v + "/" + mx, b.x + 58, b.y + 33);
     g.fillStyle = "rgba(255,255,255,.7)"; g.font = "600 17px 'Exo 2', sans-serif"; g.textAlign = "right"; g.fillText(nx ? "+1 za " + hms(nx) : "plné", b.x + b.w - 20, b.y + 31); }
   ensureExtra(); drawIconBar(); if (menuPanel) drawPanel();
-  g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.42)"; g.font = "500 15px 'Exo 2', sans-serif"; g.letterSpacing = "1px"; if (DY > 40) g.fillText("PETR ŠAFAŘÍK © 2026 · S CLAUDE (ANTHROPIC) · VERZE 1.9.2", W / 2, H + DY - 26); g.letterSpacing = "0px";
+  g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.42)"; g.font = "500 15px 'Exo 2', sans-serif"; g.letterSpacing = "1px"; if (DY > 40) g.fillText("PETR ŠAFAŘÍK © 2026 · S CLAUDE (ANTHROPIC) · VERZE 1.9.3", W / 2, H + DY - 26); g.letterSpacing = "0px";
 }
 const ICONS = [{ id: "quest", t: "Úkoly", im: "ui_quest", can: () => canQuest() }, { id: "login", t: "Odměna", im: "ui_login", can: () => canLogin() },
   { id: "chest", t: "Truhla", im: "ui_chest", can: () => canChest() }, { id: "event", t: "Noc bossů", im: "ui_event", can: () => canEvent() }, { id: "titan", t: "Titán", im: "ui_titan", can: () => canTitan() }, { id: "ach", t: "Úspěchy", im: "ui_trophy", can: () => canAch() > 0 }, { id: "minihry", t: "Minihry", im: "ui_minihry", can: () => !!(towerRun && towerRun.picks) }];
@@ -3989,7 +3994,8 @@ function drawHud() {
 }
 function startEnd(kind) {
   if (titanMode && !titanRes) { finishTitan(kind === "win"); return; }
-  if (towerMode) { if (kind === "win") { towerFloorWon(); return; } SFX.loseBoom(); SFX.lose(); shake = 1.2; buzz(220, 255); busy = true; setTimeout(() => { busy = false; towerEnd(false); }, 1500); return; }
+  if (towerMode) { if (kind === "win") { towerFloorWon(); return; } if (towerRun.ending) return; towerRun.ending = true; const run = towerRun;  // 16. 12. 2026: startEnd se po prohře volal 2×
+    SFX.loseBoom(); SFX.lose(); shake = 1.2; buzz(220, 255); busy = true; setTimeout(() => { busy = false; if (towerRun === run) towerEnd(false); }, 1500); return; }
   scene = kind; endT = 0; endFx = []; store();
   if (kind === "win") { SFX.win(); SFX.fireworks(); buzz(120, 120); } else { SFX.loseBoom(); SFX.lose(); shake = 1.2; buzz(220, 255); }
 }
