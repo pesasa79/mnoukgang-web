@@ -767,7 +767,7 @@ let WAVES = [], stage = 1, levelUps = [], lastGain = 0;
 const img = {};
 // vzhled kamenů (Nastavení → Kameny): diamant, kruh a ostatní předměty jsou společné
 const THEMES = [["stit", "Štíty"], ["drahokam", "Drahokamy"], ["runa", "Runy"], ["sklo", "Sklo"], ["koule", "Koule"]];
-function applyTheme() { const th = (save.set && save.set.theme) || "stit"; for (let k = 0; k < 5; k++) { for (const x of ["gem", "dia", "bomb"]) img[x + k] = img[x + "_" + th + k] || img[x + "_stit" + k];  // kameny, diamant i bomba podle tématu
+function applyTheme() { const th = (save.set && save.set.theme) || "drahokam"; for (let k = 0; k < 5; k++) { for (const x of ["gem", "dia", "bomb"]) img[x + k] = img[x + "_" + th + k] || img[x + "_stit" + k];  // kameny, diamant i bomba podle tématu
     try { for (const x of ["gem", "gsh", "dia", "bomb"]) delete TXI[x + k]; } catch (e) {} } }
 // Web: přednost má to, co se právě kreslí (dotaz ok()), zbytek se stahuje na pozadí po pár kusech – úvod nečeká na 65 MB grafiky.
 const WEBLD = /^https?:$/.test(location.protocol) && !/^(appassets\.androidplatform\.net)$/.test(location.hostname), LQ = []; let lqRun = 0, lqHot = 0;
@@ -1105,7 +1105,7 @@ function pxRender(shx, shy) {
 
 // ---------- zvuk: efekty syntézou (WebAudio), hudba ze souborů; nastavení hudba/zvuky zvlášť ----------
 let AC = null, sfxBus = null, music = null, musicKey = null;
-function settings() { const s = save.set = save.set || {}; for (const [k, v] of Object.entries({ music: true, sfx: true, vib: true, speed: 1, hint: true, fx: true, theme: "stit" })) if (s[k] === undefined) s[k] = v; return s; }
+function settings() { const s = save.set = save.set || {}; for (const [k, v] of Object.entries({ music: true, sfx: true, vib: true, speed: 2, hint: true, fx: true, theme: "drahokam" })) if (s[k] === undefined) s[k] = v; return s; }
 // krátká vibrace telefonu (ms, síla 1–255) – bomby, kritické zásahy, údery bossů; vypíná se v nastavení
 function buzz(ms, amp) { if (settings().vib && window.Android && Android.vibrate) try { Android.vibrate(ms, amp); } catch (e) {} }
 const spd = () => scene === "play" && settings().speed > 1 ? settings().speed : 1;
@@ -2748,7 +2748,7 @@ function drawMenu() {
     drawMilk(b.x + 30, b.y + 24, 38); g.textAlign = "left"; g.fillStyle = M.v > 0 ? "#fff" : "#ff8a8a"; g.font = "800 25px Baloo, sans-serif"; g.fillText(M.v + "/" + mx, b.x + 58, b.y + 33);
     g.fillStyle = "rgba(255,255,255,.7)"; g.font = "600 17px 'Exo 2', sans-serif"; g.textAlign = "right"; g.fillText(nx ? "+1 za " + hms(nx) : "plné", b.x + b.w - 20, b.y + 31); }
   ensureExtra(); drawIconBar(); if (menuPanel) drawPanel();
-  g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.42)"; g.font = "500 15px 'Exo 2', sans-serif"; g.letterSpacing = "1px"; if (DY > 40) g.fillText("PETR ŠAFAŘÍK © 2026 · S CLAUDE (ANTHROPIC) · VERZE 1.9.3", W / 2, H + DY - 26); g.letterSpacing = "0px";
+  g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.42)"; g.font = "500 15px 'Exo 2', sans-serif"; g.letterSpacing = "1px"; if (DY > 40) g.fillText("PETR ŠAFAŘÍK © 2026 · S CLAUDE (ANTHROPIC) · VERZE 1.9.4", W / 2, H + DY - 26); g.letterSpacing = "0px";
 }
 const ICONS = [{ id: "quest", t: "Úkoly", im: "ui_quest", can: () => canQuest() }, { id: "login", t: "Odměna", im: "ui_login", can: () => canLogin() },
   { id: "chest", t: "Truhla", im: "ui_chest", can: () => canChest() }, { id: "event", t: "Noc bossů", im: "ui_event", can: () => canEvent() }, { id: "titan", t: "Titán", im: "ui_titan", can: () => canTitan() }, { id: "ach", t: "Úspěchy", im: "ui_trophy", can: () => canAch() > 0 }, { id: "minihry", t: "Minihry", im: "ui_minihry", can: () => !!(towerRun && towerRun.picks) }];
