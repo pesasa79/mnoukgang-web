@@ -769,8 +769,13 @@ const img = {};
 const THEMES = [["stit", "Štíty"], ["drahokam", "Drahokamy"], ["runa", "Runy"], ["sklo", "Sklo"], ["koule", "Koule"]];
 function applyTheme() { const th = (save.set && save.set.theme) || "stit"; for (let k = 0; k < 5; k++) { for (const x of ["gem", "dia", "bomb"]) img[x + k] = img[x + "_" + th + k] || img[x + "_stit" + k];  // kameny, diamant i bomba podle tématu
     try { for (const x of ["gem", "gsh", "dia", "bomb"]) delete TXI[x + k]; } catch (e) {} } }
-function load(name, src) { const i = new Image(); i.src = src; img[name] = i; }
-const ok = i => i && i.complete && i.naturalWidth;
+// Web: přednost má to, co se právě kreslí (dotaz ok()), zbytek se stahuje na pozadí po pár kusech – úvod nečeká na 65 MB grafiky.
+const WEBLD = /^https?:$/.test(location.protocol) && !/^(appassets\.androidplatform\.net)$/.test(location.hostname), LQ = []; let lqRun = 0, lqHot = 0;
+function lqGo(i, hot) { const s = i._q; i._q = null; if (hot) lqHot++; else lqRun++; const end = () => { if (hot) lqHot--; else lqRun--; lqPump(); }; i.addEventListener("load", end, { once: true }); i.addEventListener("error", end, { once: true }); i.src = s; }
+function lqPump() { while (LQ.length && lqRun < (lqHot ? 1 : 6)) { const i = LQ.shift(); if (i._q) lqGo(i, false); } }
+function load(name, src) { const i = new Image(); img[name] = i; if (WEBLD) { i._q = src; LQ.push(i); } else i.src = src; }
+if (WEBLD) setTimeout(lqPump, 1200);
+const ok = i => { if (i && i._q) { lqGo(i, true); return 0; } return i && i.complete && i.naturalWidth; };
 // Animované postavy: pás snímků img/anim_<klíč>.webp (H3 smyčka), popis v img/anim.js (window.ANIM)
 const ANIM = window.ANIM || {};
 // Listy se načítají až při potřebě a dekódují mimo hlavní vlákno; nepoužívané se po chvíli uvolní
